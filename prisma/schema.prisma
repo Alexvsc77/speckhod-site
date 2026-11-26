@@ -1,0 +1,730 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum PricingModel {
+  ROUTE
+  TRIP
+  CRANE_HOUR
+  WORK_HOUR
+  MANUAL
+}
+
+model ServiceCategory {
+  id                 String             @id @default(uuid()) @db.Uuid
+  slug               String             @unique @db.VarChar(80)
+  title              String             @db.VarChar(120)
+  summary            String             @db.VarChar(320)
+  pricingModel       PricingModel
+  sortOrder          Int                @default(0)
+  isActive           Boolean            @default(false)
+  createdAt          DateTime           @default(now()) @db.Timestamptz(3)
+  updatedAt          DateTime           @updatedAt @db.Timestamptz(3)
+  services           Service[]
+  tariffs            Tariff[]
+  orders             Order[]
+  vehicles           Vehicle[]
+  commissionPolicies CommissionPolicy[]
+
+  @@index([isActive, sortOrder])
+}
+
+model Service {
+  id         String          @id @default(uuid()) @db.Uuid
+  categoryId String          @db.Uuid
+  slug       String          @db.VarChar(80)
+  title      String          @db.VarChar(160)
+  sortOrder  Int             @default(0)
+  isActive   Boolean         @default(false)
+  createdAt  DateTime        @default(now()) @db.Timestamptz(3)
+  updatedAt  DateTime        @updatedAt @db.Timestamptz(3)
+  category   ServiceCategory @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  orders     Order[]
+
+  @@unique([categoryId, slug])
+  @@index([categoryId, isActive, sortOrder])
+}
+
+model Tariff {
+  id         String          @id @default(uuid()) @db.Uuid
+  categoryId String          @db.Uuid
+  code       String          @db.VarChar(80)
+  title      String          @db.VarChar(160)
+  isActive   Boolean         @default(false)
+  createdAt  DateTime        @default(now()) @db.Timestamptz(3)
+  updatedAt  DateTime        @updatedAt @db.Timestamptz(3)
+  category   ServiceCategory @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  versions   TariffVersion[]
+
+  @@unique([categoryId, code])
+  @@index([categoryId, isActive])
+}
+
+model TariffVersion {
+  id            String               @id @default(uuid()) @db.Uuid
+  tariffId      String               @db.Uuid
+  version       Int
+  rules         Json
+  isDemo        Boolean              @default(false)
+  effectiveFrom DateTime             @db.Timestamptz(3)
+  publishedAt   DateTime?            @db.Timestamptz(3)
+  createdAt     DateTime             @default(now()) @db.Timestamptz(3)
+  tariff        Tariff               @relation(fields: [tariffId], references: [id], onDelete: Restrict)
+  snapshots     OrderPriceSnapshot[]
+
+  @@unique([tariffId, version])
+  @@index([tariffId, isDemo, effectiveFrom])
+}
+
+enum OrderStatus {
+  NEW
+  ACCEPTED
+  PRICE_NEGOTIATION
+  PRICE_CONFIRMED
+  SEARCHING_PARTNER
+  ASSIGNED
+  PARTNER_CONFIRMED
+  EN_ROUTE
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+  DISPUTED
+}
+
+enum PaymentStatus {
+  UNKNOWN
+  UNPAID
+  PAID
+  PARTIALLY_PAID
+  REFUNDED
+  DISPUTED
+}
+
+enum AcquisitionChannel {
+  UNKNOWN
+  DIRECT
+  ORGANIC
+  ADVERTISING
+  PARTNER
+  REFERRAL
+  STAFF
+}
+
+enum OrderSource {
+  WEB
+  QUICK
+  STAFF
+}
+
+enum AddressKind {
+  PICKUP
+  DESTINATION
+}
+
+enum ConsentPurpose {
+  ORDER
+  PARTNER
+  CONTACT
+}
+
+enum OutboxStatus {
+  PENDING
+  PROCESSING
+  DELIVERED
+  DEAD
+}
+
+model Customer {
+  id        String   @id @default(uuid()) @db.Uuid
+  phone     String   @unique @db.VarChar(16)
+  name      String   @db.VarChar(100)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+  orders    Order[]
+}
+
+model Order {
+  id                    String                  @id @default(uuid()) @db.Uuid
+  orderNumber           BigInt                  @unique @default(autoincrement())
+  customerId            String                  @db.Uuid
+  dispatcherId          String?                 @db.Uuid
+  categoryId            String                  @db.Uuid
+  serviceId             String?                 @db.Uuid
+  customerName          String                  @db.VarChar(100)
+  status                OrderStatus             @default(NEW)
+  paymentStatus         PaymentStatus           @default(UNKNOWN)
+  source                OrderSource
+  acquisitionChannel    AcquisitionChannel      @default(UNKNOWN)
+  campaign              Json?
+  scheduledAt           DateTime?               @db.Timestamptz(3)
+  isUrgent              Boolean
+  region                String                  @db.VarChar(100)
+  comment               String?                 @db.VarChar(1200)
+  estimatedPriceKopecks BigInt?
+  agreedPriceKopecks    BigInt?
+  agreedAt              DateTime?               @db.Timestamptz(3)
+  finalPriceKopecks     BigInt?
+  currency              String                  @default("RUB") @db.VarChar(3)
+  commissionRateBps     Int?
+  cancellationReason    String?                 @db.VarChar(600)
+  version               Int                     @default(1)
+  createdAt             DateTime                @default(now()) @db.Timestamptz(3)
+  updatedAt             DateTime                @updatedAt @db.Timestamptz(3)
+  completedAt           DateTime?               @db.Timestamptz(3)
+  cancelledAt           DateTime?               @db.Timestamptz(3)
+  customer              Customer                @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  dispatcher            User?                   @relation("OrderDispatcher", fields: [dispatcherId], references: [id], onDelete: Restrict)
+  category              ServiceCategory         @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  service               Service?                @relation(fields: [serviceId], references: [id], onDelete: Restrict)
+  details               OrderDetails?
+  addresses             OrderAddress[]
+  priceSnapshots        OrderPriceSnapshot[]
+  history               OrderStatusHistory[]
+  trackingTokens        OrderTrackingToken[]
+  consents              Consent[]
+  assignments           OrderAssignment[]
+  comments              OrderComment[]
+  commission            Commission?
+  paymentRecords        CustomerPaymentRecord[]
+
+  @@index([status, createdAt])
+  @@index([categoryId, createdAt])
+  @@index([customerId, createdAt])
+  @@index([dispatcherId, createdAt])
+  @@index([createdAt])
+}
+
+model OrderDetails {
+  orderId    String @id @db.Uuid
+  parameters Json
+  order      Order  @relation(fields: [orderId], references: [id], onDelete: Restrict)
+}
+
+model OrderAddress {
+  id        String      @id @default(uuid()) @db.Uuid
+  orderId   String      @db.Uuid
+  kind      AddressKind
+  address   String      @db.VarChar(350)
+  latitude  Decimal?    @db.Decimal(9, 6)
+  longitude Decimal?    @db.Decimal(9, 6)
+  order     Order       @relation(fields: [orderId], references: [id], onDelete: Restrict)
+
+  @@unique([orderId, kind])
+}
+
+model OrderPriceSnapshot {
+  id              String         @id @default(uuid()) @db.Uuid
+  orderId         String         @db.Uuid
+  tariffVersionId String?        @db.Uuid
+  totalKopecks    BigInt?
+  currency        String         @default("RUB") @db.VarChar(3)
+  breakdown       Json
+  inputs          Json
+  createdAt       DateTime       @default(now()) @db.Timestamptz(3)
+  order           Order          @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  tariffVersion   TariffVersion? @relation(fields: [tariffVersionId], references: [id], onDelete: Restrict)
+
+  @@index([orderId, createdAt])
+}
+
+model OrderStatusHistory {
+  id        String      @id @default(uuid()) @db.Uuid
+  orderId   String      @db.Uuid
+  status    OrderStatus
+  actorId   String?     @db.Uuid
+  reason    String?     @db.VarChar(600)
+  createdAt DateTime    @default(now()) @db.Timestamptz(3)
+  order     Order       @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  actor     User?       @relation(fields: [actorId], references: [id], onDelete: Restrict)
+
+  @@index([orderId, createdAt])
+}
+
+model OrderTrackingToken {
+  id        String    @id @default(uuid()) @db.Uuid
+  orderId   String    @db.Uuid
+  tokenHash String    @unique @db.Char(64)
+  expiresAt DateTime  @db.Timestamptz(3)
+  revokedAt DateTime? @db.Timestamptz(3)
+  createdAt DateTime  @default(now()) @db.Timestamptz(3)
+  order     Order     @relation(fields: [orderId], references: [id], onDelete: Restrict)
+
+  @@index([orderId, expiresAt])
+  @@index([expiresAt])
+}
+
+model LegalDocumentVersion {
+  id          String    @id @default(uuid()) @db.Uuid
+  kind        String    @db.VarChar(50)
+  version     String    @db.VarChar(50)
+  text        String
+  isDemo      Boolean   @default(false)
+  publishedAt DateTime? @db.Timestamptz(3)
+  retiredAt   DateTime? @db.Timestamptz(3)
+  consents    Consent[]
+
+  @@unique([kind, version])
+  @@index([kind, isDemo, publishedAt])
+}
+
+model Consent {
+  id                   String               @id @default(uuid()) @db.Uuid
+  legalDocumentId      String               @db.Uuid
+  purpose              ConsentPurpose
+  orderId              String?              @db.Uuid
+  partnerApplicationId String?              @db.Uuid
+  contactRequestId     String?              @db.Uuid
+  createdAt            DateTime             @default(now()) @db.Timestamptz(3)
+  legalDocument        LegalDocumentVersion @relation(fields: [legalDocumentId], references: [id], onDelete: Restrict)
+  order                Order?               @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  partnerApplication   PartnerApplication?  @relation(fields: [partnerApplicationId], references: [id], onDelete: Restrict)
+  contactRequest       ContactRequest?      @relation(fields: [contactRequestId], references: [id], onDelete: Restrict)
+
+  @@index([orderId])
+  @@index([partnerApplicationId])
+  @@index([contactRequestId])
+}
+
+model IdempotencyKey {
+  key             String   @id @db.Uuid
+  requestHash     String   @db.Char(64)
+  encryptedResult String?
+  resultExpiresAt DateTime @db.Timestamptz(3)
+  createdAt       DateTime @default(now()) @db.Timestamptz(3)
+
+  @@index([resultExpiresAt])
+}
+
+model RateLimitBucket {
+  key    String   @db.Char(64)
+  window DateTime @db.Timestamptz(3)
+  hits   Int      @default(1)
+
+  @@id([key, window])
+  @@index([window])
+}
+
+model OutboxEvent {
+  id            String       @id @default(uuid()) @db.Uuid
+  type          String       @db.VarChar(80)
+  aggregateId   String       @db.Uuid
+  dedupeKey     String?      @unique @db.VarChar(190)
+  payload       Json
+  status        OutboxStatus @default(PENDING)
+  attempts      Int          @default(0)
+  availableAt   DateTime     @default(now()) @db.Timestamptz(3)
+  leaseUntil    DateTime?    @db.Timestamptz(3)
+  leaseId       String?      @db.Uuid
+  lastErrorCode String?      @db.VarChar(80)
+  createdAt     DateTime     @default(now()) @db.Timestamptz(3)
+  deliveredAt   DateTime?    @db.Timestamptz(3)
+
+  @@index([status, availableAt])
+  @@index([type, aggregateId])
+}
+
+model PartnerApplication {
+  id           String    @id @default(uuid()) @db.Uuid
+  name         String    @db.VarChar(100)
+  phone        String    @db.VarChar(16)
+  region       String    @db.VarChar(100)
+  equipment    String    @db.VarChar(300)
+  status       String    @default("NEW") @db.VarChar(32)
+  decisionNote String?   @db.VarChar(600)
+  partner      Partner?
+  createdAt    DateTime  @default(now()) @db.Timestamptz(3)
+  consents     Consent[]
+
+  @@index([status, createdAt])
+}
+
+model ContactRequest {
+  id           String    @id @default(uuid()) @db.Uuid
+  name         String    @db.VarChar(100)
+  phone        String    @db.VarChar(16)
+  message      String    @db.VarChar(1200)
+  status       String    @default("NEW") @db.VarChar(32)
+  decisionNote String?   @db.VarChar(600)
+  createdAt    DateTime  @default(now()) @db.Timestamptz(3)
+  consents     Consent[]
+
+  @@index([status, createdAt])
+}
+
+enum PartnerStatus {
+  PENDING_REVIEW
+  ACTIVE
+  SUSPENDED
+  BLOCKED
+  ARCHIVED
+}
+
+enum VehicleStatus {
+  AVAILABLE
+  BUSY
+  MAINTENANCE
+  UNAVAILABLE
+  ARCHIVED
+}
+
+model User {
+  id                 String                  @id @default(uuid()) @db.Uuid
+  name               String
+  email              String                  @unique
+  emailVerified      Boolean                 @default(false)
+  image              String?
+  isActive           Boolean                 @default(false)
+  twoFactorEnabled   Boolean                 @default(false)
+  createdAt          DateTime                @default(now()) @db.Timestamptz(3)
+  updatedAt          DateTime                @updatedAt @db.Timestamptz(3)
+  sessions           Session[]
+  accounts           Account[]
+  twoFactors         TwoFactor[]
+  roles              UserRole[]
+  orders             Order[]                 @relation("OrderDispatcher")
+  statusHistory      OrderStatusHistory[]
+  assignments        OrderAssignment[]
+  comments           OrderComment[]
+  auditLogs          AuditLog[]
+  commissionPayments CommissionPayment[]
+  ledgerEntries      FinancialLedgerEntry[]
+  customerPayments   CustomerPaymentRecord[]
+  attachments        Attachment[]
+}
+
+model Session {
+  id        String   @id @default(uuid()) @db.Uuid
+  expiresAt DateTime @db.Timestamptz(3)
+  token     String   @unique
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+  ipAddress String?
+  userAgent String?
+  userId    String   @db.Uuid
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model Account {
+  id                    String    @id @default(uuid()) @db.Uuid
+  accountId             String
+  providerId            String
+  userId                String    @db.Uuid
+  accessToken           String?
+  refreshToken          String?
+  idToken               String?
+  accessTokenExpiresAt  DateTime? @db.Timestamptz(3)
+  refreshTokenExpiresAt DateTime? @db.Timestamptz(3)
+  scope                 String?
+  password              String?
+  createdAt             DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt             DateTime  @updatedAt @db.Timestamptz(3)
+  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([providerId, accountId])
+  @@index([userId])
+}
+
+model Verification {
+  id         String   @id @default(uuid()) @db.Uuid
+  identifier String
+  value      String
+  expiresAt  DateTime @db.Timestamptz(3)
+  createdAt  DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt  DateTime @updatedAt @db.Timestamptz(3)
+
+  @@index([identifier])
+}
+
+model TwoFactor {
+  id                      String    @id @default(uuid()) @db.Uuid
+  userId                  String    @db.Uuid
+  secret                  String
+  backupCodes             String
+  verified                Boolean   @default(false)
+  failedVerificationCount Int       @default(0)
+  lockedUntil             DateTime? @db.Timestamptz(3)
+  user                    User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model Role {
+  code        String           @id @db.VarChar(32)
+  users       UserRole[]
+  permissions RolePermission[]
+}
+
+model Permission {
+  code  String           @id @db.VarChar(64)
+  roles RolePermission[]
+}
+
+model UserRole {
+  userId String @db.Uuid
+  roleId String @db.VarChar(32)
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role   Role   @relation(fields: [roleId], references: [code], onDelete: Restrict)
+
+  @@id([userId, roleId])
+  @@index([roleId])
+}
+
+model RolePermission {
+  roleId       String     @db.VarChar(32)
+  permissionId String     @db.VarChar(64)
+  role         Role       @relation(fields: [roleId], references: [code], onDelete: Cascade)
+  permission   Permission @relation(fields: [permissionId], references: [code], onDelete: Restrict)
+
+  @@id([roleId, permissionId])
+  @@index([permissionId])
+}
+
+model Partner {
+  id                 String              @id @default(uuid()) @db.Uuid
+  applicationId      String?             @unique @db.Uuid
+  name               String              @db.VarChar(120)
+  phone              String              @db.VarChar(16)
+  email              String?             @db.VarChar(254)
+  legalStatus        String?             @db.VarChar(80)
+  taxNumber          String?             @db.VarChar(12)
+  region             String              @db.VarChar(200)
+  status             PartnerStatus       @default(PENDING_REVIEW)
+  available          Boolean             @default(true)
+  verifiedAt         DateTime?           @db.Timestamptz(3)
+  blockReason        String?             @db.VarChar(600)
+  workSchedule       String?             @db.VarChar(600)
+  internalNote       String?             @db.VarChar(1200)
+  commissionRateBps  Int?
+  debtLimitKopecks   BigInt?
+  createdAt          DateTime            @default(now()) @db.Timestamptz(3)
+  updatedAt          DateTime            @updatedAt @db.Timestamptz(3)
+  application        PartnerApplication? @relation(fields: [applicationId], references: [id], onDelete: Restrict)
+  vehicles           Vehicle[]
+  commissionPolicies CommissionPolicy[]
+  commissions        Commission[]
+  commissionPayments CommissionPayment[]
+
+  attachments Attachment[]
+
+  @@index([status, available])
+  @@index([name])
+}
+
+model Vehicle {
+  id             String            @id @default(uuid()) @db.Uuid
+  partnerId      String            @db.Uuid
+  categoryId     String            @db.Uuid
+  name           String            @db.VarChar(120)
+  manufacturer   String?           @db.VarChar(80)
+  model          String?           @db.VarChar(80)
+  year           Int?
+  plate          String?           @db.VarChar(24)
+  region         String?           @db.VarChar(200)
+  status         VehicleStatus     @default(AVAILABLE)
+  capacityKg     Int?
+  volumeLiters   Int?
+  lengthCm       Int?
+  widthCm        Int?
+  heightCm       Int?
+  specifications Json?
+  createdAt      DateTime          @default(now()) @db.Timestamptz(3)
+  updatedAt      DateTime          @updatedAt @db.Timestamptz(3)
+  partner        Partner           @relation(fields: [partnerId], references: [id], onDelete: Restrict)
+  category       ServiceCategory   @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  assignments    OrderAssignment[]
+
+  attachments Attachment[]
+
+  @@index([categoryId, status])
+  @@index([partnerId])
+}
+
+model OrderAssignment {
+  id                         String    @id @default(uuid()) @db.Uuid
+  orderId                    String    @db.Uuid
+  vehicleId                  String    @db.Uuid
+  actorId                    String    @db.Uuid
+  startsAt                   DateTime  @db.Timestamptz(3)
+  endsAt                     DateTime  @db.Timestamptz(3)
+  releasedAt                 DateTime? @db.Timestamptz(3)
+  note                       String?   @db.VarChar(600)
+  commissionRateBps          Int?
+  commissionPolicyKey        String?   @db.VarChar(120)
+  commissionDueDays          Int?
+  projectedCommissionKopecks BigInt?
+  createdAt                  DateTime  @default(now()) @db.Timestamptz(3)
+  order                      Order     @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  vehicle                    Vehicle   @relation(fields: [vehicleId], references: [id], onDelete: Restrict)
+  actor                      User      @relation(fields: [actorId], references: [id], onDelete: Restrict)
+
+  @@index([orderId, createdAt])
+  @@index([vehicleId, startsAt, endsAt])
+}
+
+model OrderComment {
+  id        String   @id @default(uuid()) @db.Uuid
+  orderId   String   @db.Uuid
+  actorId   String   @db.Uuid
+  text      String   @db.VarChar(1200)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  order     Order    @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  actor     User     @relation(fields: [actorId], references: [id], onDelete: Restrict)
+
+  @@index([orderId, createdAt])
+}
+
+model AuditLog {
+  id        String   @id @default(uuid()) @db.Uuid
+  actorId   String?  @db.Uuid
+  action    String   @db.VarChar(80)
+  entity    String   @db.VarChar(40)
+  entityId  String?  @db.VarChar(80)
+  metadata  Json?
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  actor     User?    @relation(fields: [actorId], references: [id], onDelete: Restrict)
+
+  @@index([createdAt])
+  @@index([entity, entityId, createdAt])
+}
+
+enum LedgerKind {
+  COMMISSION_ACCRUAL
+  COMMISSION_PAYMENT
+  COMMISSION_ADJUSTMENT
+  COMMISSION_REVERSAL
+  PAYMENT_REVERSAL
+}
+
+model CommissionPolicy {
+  key        String           @id @db.VarChar(120)
+  categoryId String?          @db.Uuid
+  partnerId  String?          @db.Uuid
+  rateBps    Int
+  dueDays    Int
+  isDemo     Boolean          @default(false)
+  updatedAt  DateTime         @updatedAt @db.Timestamptz(3)
+  category   ServiceCategory? @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  partner    Partner?         @relation(fields: [partnerId], references: [id], onDelete: Restrict)
+
+  @@index([partnerId, categoryId])
+}
+
+model Commission {
+  id             String                        @id @default(uuid()) @db.Uuid
+  orderId        String                        @unique @db.Uuid
+  partnerId      String                        @db.Uuid
+  rateBps        Int
+  basisKopecks   BigInt
+  accruedKopecks BigInt
+  dueAt          DateTime                      @db.Timestamptz(3)
+  createdAt      DateTime                      @default(now()) @db.Timestamptz(3)
+  order          Order                         @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  partner        Partner                       @relation(fields: [partnerId], references: [id], onDelete: Restrict)
+  allocations    CommissionPaymentAllocation[]
+  ledgerEntries  FinancialLedgerEntry[]
+
+  @@index([partnerId, dueAt])
+  @@index([createdAt])
+}
+
+model CommissionPayment {
+  id                String                        @id @default(uuid()) @db.Uuid
+  partnerId         String                        @db.Uuid
+  actorId           String                        @db.Uuid
+  requestKey        String                        @unique @db.Uuid
+  requestHash       String                        @db.Char(64)
+  externalReference String?                       @db.VarChar(120)
+  amountKopecks     BigInt
+  receivedAt        DateTime                      @db.Timestamptz(3)
+  note              String                        @db.VarChar(600)
+  createdAt         DateTime                      @default(now()) @db.Timestamptz(3)
+  partner           Partner                       @relation(fields: [partnerId], references: [id], onDelete: Restrict)
+  actor             User                          @relation(fields: [actorId], references: [id], onDelete: Restrict)
+  allocations       CommissionPaymentAllocation[]
+  ledgerEntries     FinancialLedgerEntry[]
+
+  @@unique([partnerId, externalReference])
+  @@index([partnerId, receivedAt])
+}
+
+model CommissionPaymentAllocation {
+  paymentId     String            @db.Uuid
+  commissionId  String            @db.Uuid
+  amountKopecks BigInt
+  payment       CommissionPayment @relation(fields: [paymentId], references: [id], onDelete: Restrict)
+  commission    Commission        @relation(fields: [commissionId], references: [id], onDelete: Restrict)
+
+  @@id([paymentId, commissionId])
+  @@index([commissionId])
+}
+
+model FinancialLedgerEntry {
+  id              String                @id @default(uuid()) @db.Uuid
+  commissionId    String                @db.Uuid
+  paymentId       String?               @db.Uuid
+  actorId         String                @db.Uuid
+  originalEntryId String?               @unique @db.Uuid
+  requestKey      String?               @unique @db.Uuid
+  requestHash     String?               @db.Char(64)
+  kind            LedgerKind
+  amountKopecks   BigInt
+  currency        String                @default("RUB") @db.VarChar(3)
+  reason          String                @db.VarChar(600)
+  occurredAt      DateTime              @db.Timestamptz(3)
+  createdAt       DateTime              @default(now()) @db.Timestamptz(3)
+  commission      Commission            @relation(fields: [commissionId], references: [id], onDelete: Restrict)
+  payment         CommissionPayment?    @relation(fields: [paymentId], references: [id], onDelete: Restrict)
+  actor           User                  @relation(fields: [actorId], references: [id], onDelete: Restrict)
+  originalEntry   FinancialLedgerEntry? @relation("LedgerReversal", fields: [originalEntryId], references: [id], onDelete: Restrict)
+  reversal        FinancialLedgerEntry? @relation("LedgerReversal")
+
+  @@index([commissionId, occurredAt])
+  @@index([paymentId, kind])
+  @@index([occurredAt, kind])
+}
+
+model CustomerPaymentRecord {
+  id                 String        @id @default(uuid()) @db.Uuid
+  orderId            String        @db.Uuid
+  actorId            String        @db.Uuid
+  status             PaymentStatus
+  amountKopecks      BigInt?
+  confirmationSource String        @db.VarChar(32)
+  reason             String        @db.VarChar(600)
+  createdAt          DateTime      @default(now()) @db.Timestamptz(3)
+  order              Order         @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  actor              User          @relation(fields: [actorId], references: [id], onDelete: Restrict)
+
+  @@index([orderId, createdAt])
+}
+
+model WorkerHeartbeat {
+  name      String   @id @db.VarChar(60)
+  checkedAt DateTime @db.Timestamptz(3)
+  mode      String   @db.VarChar(24)
+  errorCode String?  @db.VarChar(80)
+}
+
+model Attachment {
+  id         String   @id @default(uuid()) @db.Uuid
+  partnerId  String?  @db.Uuid
+  vehicleId  String?  @db.Uuid
+  uploaderId String   @db.Uuid
+  name       String   @db.VarChar(160)
+  mediaType  String   @db.VarChar(30)
+  sizeBytes  Int
+  createdAt  DateTime @default(now()) @db.Timestamptz(3)
+  partner    Partner? @relation(fields: [partnerId], references: [id], onDelete: Restrict)
+  vehicle    Vehicle? @relation(fields: [vehicleId], references: [id], onDelete: Restrict)
+  uploader   User     @relation(fields: [uploaderId], references: [id], onDelete: Restrict)
+
+  @@index([partnerId, createdAt])
+  @@index([vehicleId, createdAt])
+}

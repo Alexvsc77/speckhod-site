@@ -1,0 +1,12 @@
+.git
+.github
+.next
+node_modules
+src/generated
+private-data
+test-results
+playwright-report
+coverage
+*.tsbuildinfo
+.env*
+.DS_Store

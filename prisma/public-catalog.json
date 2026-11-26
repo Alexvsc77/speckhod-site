@@ -1,0 +1,263 @@
+[
+  {
+    "slug": "tow-truck",
+    "title": "Эвакуаторы",
+    "summary": "Перевозка легковых машин, внедорожников, микроавтобусов и мотоциклов.",
+    "pricingModel": "ROUTE",
+    "services": [
+      {
+        "slug": "passenger-car",
+        "title": "Эвакуация легковых автомобилей"
+      },
+      {
+        "slug": "suv",
+        "title": "Эвакуация внедорожников"
+      },
+      {
+        "slug": "minibus",
+        "title": "Эвакуация микроавтобусов"
+      },
+      {
+        "slug": "motorcycle",
+        "title": "Перевозка мотоциклов"
+      },
+      {
+        "slug": "accident-recovery",
+        "title": "Эвакуация автомобилей после ДТП"
+      },
+      {
+        "slug": "locked-wheels",
+        "title": "Эвакуация автомобилей с заблокированными колёсами"
+      },
+      {
+        "slug": "intercity",
+        "title": "Перевозка автомобилей между населёнными пунктами"
+      },
+      {
+        "slug": "repair-shop",
+        "title": "Доставка автомобиля в автосервис"
+      }
+    ],
+    "rules": {
+      "distancePricing": "fixed-through-distance",
+      "transport": [
+        {
+          "label": "Легковой автомобиль или мотоцикл",
+          "from": false,
+          "key": "car",
+          "priceKopecks": "400000",
+          "quotedDistanceKm": 100
+        },
+        {
+          "label": "Паркетник или каблук",
+          "from": false,
+          "key": "crossover",
+          "priceKopecks": "450000",
+          "quotedDistanceKm": 100
+        },
+        {
+          "label": "Джип, минивэн, Мультивэн или представительский класс",
+          "from": false,
+          "key": "suv",
+          "priceKopecks": "500000",
+          "quotedDistanceKm": 100
+        },
+        {
+          "label": "Спорткар",
+          "from": false,
+          "key": "sports-car",
+          "priceKopecks": "600000",
+          "quotedDistanceKm": 100
+        },
+        {
+          "label": "Соболь или Портер",
+          "from": false,
+          "key": "light-commercial",
+          "priceKopecks": "500000",
+          "quotedDistanceKm": 100
+        },
+        {
+          "label": "Коммерческий транспорт, короткая база",
+          "from": true,
+          "key": "short-van",
+          "priceKopecks": "600000",
+          "quotedDistanceKm": 100
+        },
+        {
+          "label": "Коммерческий транспорт, средняя база",
+          "from": true,
+          "key": "medium-van",
+          "priceKopecks": "700000",
+          "quotedDistanceKm": 100
+        },
+        {
+          "label": "Коммерческий транспорт, длинная или макси-база",
+          "from": true,
+          "key": "long-van",
+          "priceKopecks": "1000000",
+          "quotedDistanceKm": 100
+        },
+        {
+          "label": "Высокая машина, частичная погрузка",
+          "from": true,
+          "key": "high-partial",
+          "priceKopecks": "1500000",
+          "quotedDistanceKm": 150
+        }
+      ],
+      "specialWork": [
+        {
+          "label": "Снять со сферы сдвижкой",
+          "from": true,
+          "key": "slide-from-sphere",
+          "baseKopecks": "500000"
+        },
+        {
+          "label": "Выгрузка из фуры сдвижкой",
+          "from": true,
+          "key": "slide-unload",
+          "baseKopecks": "500000"
+        },
+        {
+          "label": "Кран",
+          "from": false,
+          "key": "crane",
+          "baseKopecks": "1000000"
+        },
+        {
+          "label": "Выдернуть машину",
+          "from": true,
+          "key": "pull",
+          "baseKopecks": "400000"
+        },
+        {
+          "label": "Застрявшая машина или кювет",
+          "from": true,
+          "key": "stuck-ditch",
+          "baseKopecks": "500000"
+        },
+        {
+          "label": "Одна телега",
+          "from": false,
+          "key": "one-dolly",
+          "baseKopecks": "150000"
+        },
+        {
+          "label": "Две телеги",
+          "from": false,
+          "key": "two-dollies",
+          "baseKopecks": "300000"
+        },
+        {
+          "label": "Частичная погрузка на подземной парковке",
+          "from": true,
+          "key": "underground-partial",
+          "baseKopecks": "1500000"
+        }
+      ],
+      "examples": []
+    }
+  },
+  {
+    "slug": "manipulator",
+    "title": "Манипуляторы",
+    "summary": "Перевозка и погрузка бытовок, контейнеров, оборудования и тяжёлых грузов.",
+    "pricingModel": "CRANE_HOUR",
+    "services": [
+      {
+        "slug": "materials",
+        "title": "Перевозка строительных материалов"
+      },
+      {
+        "slug": "site-cabin",
+        "title": "Перевозка бытовок"
+      },
+      {
+        "slug": "container",
+        "title": "Перевозка контейнеров"
+      },
+      {
+        "slug": "equipment",
+        "title": "Перевозка оборудования"
+      },
+      {
+        "slug": "pallets",
+        "title": "Перевозка поддонов"
+      },
+      {
+        "slug": "lifting",
+        "title": "Погрузка и разгрузка тяжёлых грузов"
+      },
+      {
+        "slug": "crane-transport",
+        "title": "Перевозка с использованием крановой установки"
+      }
+    ],
+    "rules": {
+      "distancePricing": "fixed-through-distance",
+      "transport": [
+        {
+          "label": "Легковой автомобиль",
+          "from": false,
+          "key": "car",
+          "priceKopecks": "1200000",
+          "quotedDistanceKm": 150
+        },
+        {
+          "label": "Кроссовер или джип",
+          "from": false,
+          "key": "suv",
+          "priceKopecks": "1300000",
+          "quotedDistanceKm": 150
+        },
+        {
+          "label": "Тяжёлый джип или пикап",
+          "from": false,
+          "key": "heavy-suv",
+          "priceKopecks": "1500000",
+          "quotedDistanceKm": 150
+        }
+      ],
+      "specialWork": [
+        {
+          "label": "Смена 8 часов",
+          "from": true,
+          "key": "eight-hour-shift",
+          "baseKopecks": "2500000"
+        },
+        {
+          "label": "Перевозка спецтехники",
+          "from": true,
+          "key": "equipment",
+          "baseKopecks": "250000",
+          "unit": "ton",
+          "minimumKopecks": "500000",
+          "quotedDistanceKm": 100
+        },
+        {
+          "label": "Груз",
+          "from": false,
+          "key": "cargo",
+          "baseKopecks": "250000",
+          "unit": "ton"
+        }
+      ],
+      "examples": [
+        {
+          "label": "Спецтехника 3 тонны",
+          "from": false,
+          "key": "equipment-3t",
+          "priceKopecks": "750000",
+          "quotedDistanceKm": 100
+        },
+        {
+          "label": "Спецтехника 4 тонны",
+          "from": false,
+          "key": "equipment-4t",
+          "priceKopecks": "1000000",
+          "quotedDistanceKm": 100
+        }
+      ]
+    }
+  }
+]
