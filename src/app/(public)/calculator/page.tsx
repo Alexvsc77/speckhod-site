@@ -1,36 +1,20 @@
-import type { Metadata } from "next";
+import { permanentRedirect } from "next/navigation";
 
-import { OrderFlow } from "@/components/forms/order-flow";
-import { calculationOptions } from "@/modules/pricing/pricing-service";
+import { readCampaign } from "@/modules/orders/attribution-shared";
 
-export const dynamic = "force-dynamic";
-export const metadata: Metadata = {
-  title: "Калькулятор стоимости",
-  description: "Предварительный расчёт заказа спецтехники.",
-};
-
-export default async function CalculatorPage({
+export default async function LegacyBookingPage({
   searchParams,
 }: {
-  searchParams: Promise<{ category?: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  const [options, query] = await Promise.all([
-    calculationOptions(),
-    searchParams,
-  ]);
-  return (
-    <section className="section">
-      <div className="wrap">
-        <h1 className="page-title">Калькулятор стоимости</h1>
-        <p className="lead">
-          Укажи параметры задачи. Окончательные условия согласует диспетчер.
-        </p>
-        <OrderFlow
-          options={options}
-          mode="calculator"
-          preselect={query.category}
-        />
-      </div>
-    </section>
-  );
+  const query = await searchParams;
+  const target = new URLSearchParams();
+  if (typeof query.category === "string" && query.category)
+    target.set("category", query.category);
+
+  const campaign = readCampaign((key) => query[key]);
+  for (const [key, value] of Object.entries(campaign ?? {}))
+    target.set(key, value);
+
+  permanentRedirect(target.size ? `/order?${target}` : "/order");
 }

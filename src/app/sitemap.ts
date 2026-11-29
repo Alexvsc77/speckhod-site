@@ -20,7 +20,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     "/about",
     "/contacts",
     "/faq",
-    "/calculator",
     "/partners",
     ...categories.map(({ slug }) => `/services/${slug}`),
     ...regions.map(({ category, region }) => `/services/${category}/${region}`),

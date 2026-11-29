@@ -37,6 +37,7 @@ const specialRate = z.object({
 const distanceRateCard = z
   .object({
     distancePricing: z.literal("fixed-through-distance"),
+    motorcycleUsesPassengerRate: z.boolean().default(true),
     transport: z.array(distanceRate).min(1).max(30),
     specialWork: z.array(specialRate).max(30).default([]),
     examples: z
@@ -144,7 +145,9 @@ function calculateFixedDistance(
 
   const rate =
     card.transport.find(({ key }) => key === details.vehicleType) ??
-    (details.kind === "ROUTE" && details.vehicleType === "motorcycle"
+    (details.kind === "ROUTE" &&
+    card.motorcycleUsesPassengerRate &&
+    details.vehicleType === "motorcycle"
       ? card.transport.find(({ key }) => key === "car")
       : undefined);
   if (!rate) return manual(invalidTariff);

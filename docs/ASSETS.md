@@ -2,14 +2,14 @@
 
 Визуалы созданы встроенным ImageGen для этого проекта. Они иллюстрируют виды техники. Все файлы размещены локально в `public/images/`, сжаты в WebP и используются с адаптивными размерами.
 
-| Файл             | Размер     | Происхождение                              |
-| ---------------- | ---------- | ------------------------------------------ |
-| hero.webp        | 1600 × 900 | Встроенный ImageGen                        |
-| tow-truck.webp   | 960 × 640  | Встроенный ImageGen                        |
-| dump-truck.webp  | 960 × 640  | Встроенный ImageGen                        |
-| manipulator.webp | 960 × 640  | Встроенный ImageGen                        |
-| excavator.webp   | 960 × 640  | Встроенный ImageGen                        |
-| social-card.webp | 1200 × 630 | Кадрирование `hero.webp` для превью ссылок |
+| Файл             | Размер     | Происхождение                                     |
+| ---------------- | ---------- | ------------------------------------------------- |
+| hero-tow.webp    | 1600 × 900 | Встроенный ImageGen                               |
+| tow-truck.webp   | 960 × 640  | Встроенный ImageGen                               |
+| dump-truck.webp  | 960 × 640  | Встроенный ImageGen                               |
+| manipulator.webp | 960 × 640  | Встроенный ImageGen                               |
+| excavator.webp   | 960 × 640  | Встроенный ImageGen                               |
+| social-card.webp | 1200 × 630 | Кадрирование предыдущей обложки для превью ссылок |
 
 Текстовый логотип и векторный знак созданы для СпецХода. Фирменное название и знак требуют проверки перед коммерческим использованием.
 
@@ -17,9 +17,13 @@ Inter и Manrope подключаются локально из пакетов F
 
 ### Промпты изображений
 
-#### hero.webp
+#### hero-tow.webp
 
-Use case: ads-marketing. Asset type: original photographic imagery for Speckhod, a Moscow-region special-equipment dispatch web platform. Wide 16:9 photographic landing page hero. Full-sized orange tracked excavator, correct industrial physics, seen from a low three-quarter front view, occupying the right-hand half and right middle, parked on a paved industrial lot at blue hour. Bucket resting low. Dark graphite concrete warehouse and open shadow at left for white headline over the picture. Keep the full machine and bucket inside the right two thirds, with crop room above and below. Understated cinematic light glancing against orange paint, desaturated shadows, real texture, high-end documentary commercial photography. No text, brand, logo, visible number plate, watermark, blur filter, drawn lines, impossible mechanical parts or extra wheels. Realistic generated illustration of the service, no suggestion of an owned fleet.
+Use case: precise-object-edit. Create a photorealistic 16:9 Speckhod homepage background from the original blue-hour industrial warehouse photograph and the tow-truck service photo. Preserve the dark space on the left for the real heading, wet reflective asphalt, blue slate sky and warm amber accents. Replace the excavator with a realistic graphite-and-orange flatbed tow truck in the right half. A dark compact car sits on the platform, secured with straps. Keep the photograph free of UI, text, logos, people and equipment beyond the tow truck.
+
+#### hero-tow-mobile-*
+
+Use case: ads-marketing. Recompose the same scene as a 9:16 photograph. Keep the upper half quiet and dark for the heading. Put the full tow truck with its orange flatbed and secured car in the lower half, with enough space around the truck to read the silhouette on a narrow screen. Retain the wet asphalt, blue hour and amber lights. Generate only the photograph.
 
 #### tow-truck.webp
 
@@ -37,4 +41,4 @@ Use case: ads-marketing. Asset type: original photographic imagery for Speckhod,
 
 Use case: ads-marketing. Asset type: original photographic imagery for Speckhod, a Moscow-region special-equipment dispatch web platform. Horizontal 3:2 website service photo. View of a realistic full-size orange tracked excavator at a private construction site, low side angle, excavator loaded into the photo with the bucket grounded near a small partly dug trench, no truck or operator visible. Tracks, boom, arm, bucket and hydraulic lines mechanically coherent. Distinct image from a warehouse hero. Dark graphite backdrop, restrained late afternoon warm light and industrial commercial photography. Center-weighted subject with crop room. No text, brand, logo, visible number plate, watermark, blur filter, drawn lines, impossible mechanical parts or extra wheels. Realistic generated illustration of the service, no suggestion of an owned fleet.
 
-Мобильные версии `hero-mobile-*` в AVIF и WebP собраны из исходного фото `hero.webp`. Браузер выбирает размер из `srcset`.
+Мобильное кадрирование `hero-tow-mobile-*` создано встроенным ImageGen на основе `hero-tow.webp` и сохранено в AVIF и WebP. Браузер выбирает размер из `srcset`.

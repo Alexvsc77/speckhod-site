@@ -62,12 +62,6 @@ export default async function CategoryPage({ params }: Props) {
                 >
                   Заказать технику
                 </Link>
-                <Link
-                  className="button button-secondary"
-                  href={`/calculator?category=${category.slug}`}
-                >
-                  Рассчитать стоимость
-                </Link>
               </div>
             </div>
             {detail && (

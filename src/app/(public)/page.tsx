@@ -1,9 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
 
-import { HomeCalculator } from "@/components/home/home-calculator";
-import { calculationOptions } from "@/modules/pricing/pricing-service";
-
 import { Hero } from "@/components/home/hero";
 import { listPublicCategories } from "@/modules/catalog/catalog";
 import { categoryDetails, questions } from "@/modules/catalog/content";
@@ -16,15 +13,12 @@ const steps = [
   ["Получите исполнителя", "Диспетчер подберёт технику по параметрам задачи."],
   [
     "Примите и оплатите работу",
-    "Рассчитайтесь напрямую с исполнителем после выполнения.",
+    "Оплатите работу напрямую исполнителю после выполнения.",
   ],
 ] as const;
 
 export default async function HomePage() {
-  const [categories, options] = await Promise.all([
-    listPublicCategories(),
-    calculationOptions(),
-  ]);
+  const categories = await listPublicCategories();
 
   return (
     <>
@@ -68,17 +62,6 @@ export default async function HomePage() {
           ) : (
             <p role="status">Сейчас в каталоге нет доступных категорий.</p>
           )}
-        </div>
-      </section>
-      <section id="calculator" className="section concrete">
-        <div className="wrap split-section">
-          <div className="content-flow">
-            <h2>Предварительный расчёт</h2>
-            <p>
-              Укажи параметры задачи и узнай, из чего складывается стоимость.
-            </p>
-          </div>
-          <HomeCalculator options={options} />
         </div>
       </section>
       <section id="how" className="section concrete">

@@ -40,33 +40,41 @@
     ],
     "rules": {
       "distancePricing": "fixed-through-distance",
+      "motorcycleUsesPassengerRate": false,
       "transport": [
         {
-          "label": "Легковой автомобиль или мотоцикл",
+          "label": "Легковые автомобили",
           "from": false,
           "key": "car",
           "priceKopecks": "400000",
           "quotedDistanceKm": 100
         },
         {
-          "label": "Паркетник или каблук",
+          "label": "Кроссоверы и минивэны",
           "from": false,
           "key": "crossover",
           "priceKopecks": "450000",
           "quotedDistanceKm": 100
         },
         {
-          "label": "Джип, минивэн, Мультивэн или представительский класс",
+          "label": "Джипы или седаны премиум-класса",
           "from": false,
           "key": "suv",
           "priceKopecks": "500000",
           "quotedDistanceKm": 100
         },
         {
-          "label": "Спорткар",
+          "label": "Микроавтобусы",
+          "from": false,
+          "key": "minibus",
+          "priceKopecks": "500000",
+          "quotedDistanceKm": 100
+        },
+        {
+          "label": "Спорткары",
           "from": false,
           "key": "sports-car",
-          "priceKopecks": "600000",
+          "priceKopecks": "500000",
           "quotedDistanceKm": 100
         },
         {
@@ -77,82 +85,69 @@
           "quotedDistanceKm": 100
         },
         {
-          "label": "Коммерческий транспорт, короткая база",
-          "from": true,
+          "label": "Короткая база (Боксёр, Транзит, Спринтер, Газель)",
+          "from": false,
           "key": "short-van",
           "priceKopecks": "600000",
           "quotedDistanceKm": 100
         },
         {
-          "label": "Коммерческий транспорт, средняя база",
-          "from": true,
+          "label": "Средняя база",
+          "from": false,
           "key": "medium-van",
           "priceKopecks": "700000",
           "quotedDistanceKm": 100
         },
         {
-          "label": "Коммерческий транспорт, длинная или макси-база",
-          "from": true,
+          "label": "Длинная база",
+          "from": false,
           "key": "long-van",
-          "priceKopecks": "1000000",
+          "priceKopecks": "900000",
           "quotedDistanceKm": 100
-        },
-        {
-          "label": "Высокая машина, частичная погрузка",
-          "from": true,
-          "key": "high-partial",
-          "priceKopecks": "1500000",
-          "quotedDistanceKm": 150
         }
       ],
       "specialWork": [
         {
-          "label": "Снять со сферы сдвижкой",
-          "from": true,
-          "key": "slide-from-sphere",
-          "baseKopecks": "500000"
-        },
-        {
-          "label": "Выгрузка из фуры сдвижкой",
-          "from": true,
-          "key": "slide-unload",
-          "baseKopecks": "500000"
-        },
-        {
-          "label": "Кран",
+          "label": "Спецтехника, 1 т",
           "from": false,
-          "key": "crane",
-          "baseKopecks": "1000000"
+          "key": "equipment-1t",
+          "baseKopecks": "250000"
         },
         {
-          "label": "Выдернуть машину",
+          "label": "Прикурить",
+          "from": false,
+          "key": "jump-start",
+          "baseKopecks": "50000"
+        },
+        {
+          "label": "Дёрнуть",
           "from": true,
           "key": "pull",
           "baseKopecks": "400000"
         },
         {
-          "label": "Застрявшая машина или кювет",
-          "from": true,
-          "key": "stuck-ditch",
-          "baseKopecks": "500000"
-        },
-        {
-          "label": "Одна телега",
+          "label": "1 телега",
           "from": false,
           "key": "one-dolly",
           "baseKopecks": "150000"
         },
         {
-          "label": "Две телеги",
+          "label": "2 телеги",
           "from": false,
           "key": "two-dollies",
           "baseKopecks": "300000"
         },
         {
-          "label": "Частичная погрузка на подземной парковке",
+          "label": "Час ожидания",
+          "from": false,
+          "key": "waiting-hour",
+          "baseKopecks": "150000"
+        },
+        {
+          "label": "Кювет",
           "from": true,
-          "key": "underground-partial",
-          "baseKopecks": "1500000"
+          "key": "stuck-ditch",
+          "baseKopecks": "500000"
         }
       ],
       "examples": []
@@ -195,69 +190,25 @@
     ],
     "rules": {
       "distancePricing": "fixed-through-distance",
+      "motorcycleUsesPassengerRate": false,
       "transport": [
         {
-          "label": "Легковой автомобиль",
+          "label": "Для легкового автомобиля",
           "from": false,
           "key": "car",
           "priceKopecks": "1200000",
           "quotedDistanceKm": 150
         },
         {
-          "label": "Кроссовер или джип",
+          "label": "Для кроссоверов и джипов",
           "from": false,
           "key": "suv",
-          "priceKopecks": "1300000",
-          "quotedDistanceKm": 150
-        },
-        {
-          "label": "Тяжёлый джип или пикап",
-          "from": false,
-          "key": "heavy-suv",
           "priceKopecks": "1500000",
           "quotedDistanceKm": 150
         }
       ],
-      "specialWork": [
-        {
-          "label": "Смена 8 часов",
-          "from": true,
-          "key": "eight-hour-shift",
-          "baseKopecks": "2500000"
-        },
-        {
-          "label": "Перевозка спецтехники",
-          "from": true,
-          "key": "equipment",
-          "baseKopecks": "250000",
-          "unit": "ton",
-          "minimumKopecks": "500000",
-          "quotedDistanceKm": 100
-        },
-        {
-          "label": "Груз",
-          "from": false,
-          "key": "cargo",
-          "baseKopecks": "250000",
-          "unit": "ton"
-        }
-      ],
-      "examples": [
-        {
-          "label": "Спецтехника 3 тонны",
-          "from": false,
-          "key": "equipment-3t",
-          "priceKopecks": "750000",
-          "quotedDistanceKm": 100
-        },
-        {
-          "label": "Спецтехника 4 тонны",
-          "from": false,
-          "key": "equipment-4t",
-          "priceKopecks": "1000000",
-          "quotedDistanceKm": 100
-        }
-      ]
+      "specialWork": [],
+      "examples": []
     }
   }
 ]

@@ -4,10 +4,10 @@ import Link from "next/link";
 
 export function Hero() {
   const { props: desktop } = getImageProps({
-    src: "/images/hero.webp",
+    src: "/images/hero-tow.webp",
     alt: "",
     width: 1600,
-    height: 901,
+    height: 900,
     sizes: "100vw",
     loading: "eager",
     fetchPriority: "high",
@@ -18,18 +18,18 @@ export function Hero() {
         <source
           type="image/avif"
           media="(max-width: 480px)"
-          srcSet="/images/hero-mobile-480.avif 480w, /images/hero-mobile-720.avif 720w"
+          srcSet="/images/hero-tow-mobile-480.avif 480w, /images/hero-tow-mobile-720.avif 720w"
           sizes="100vw"
         />
         <source
           type="image/avif"
           media="(max-width: 760px)"
-          srcSet="/images/hero-mobile-720.avif 720w, /images/hero-mobile-905.avif 905w"
+          srcSet="/images/hero-tow-mobile-720.avif 720w, /images/hero-tow-mobile-905.avif 905w"
           sizes="100vw"
         />
         <source
           media="(max-width: 760px)"
-          srcSet="/images/hero-mobile-480.webp 480w, /images/hero-mobile-720.webp 720w, /images/hero-mobile-905.webp 905w"
+          srcSet="/images/hero-tow-mobile-480.webp 480w, /images/hero-tow-mobile-720.webp 720w, /images/hero-tow-mobile-905.webp 905w"
           sizes="100vw"
         />
         {/* The picture sources supply a pre-optimized crop for mobile. */}
@@ -50,9 +50,9 @@ export function Hero() {
             исполнителя и согласуем стоимость вашей задачи.
           </p>
           <div className="hero-actions">
-            <a className="button button-primary" href="#calculator">
-              Рассчитать стоимость
-            </a>
+            <Link className="button button-primary" href="/order">
+              Оставить заявку
+            </Link>
             <a className="button button-outline" href="#catalog">
               Выбрать спецтехнику
             </a>

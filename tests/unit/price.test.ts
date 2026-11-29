@@ -183,6 +183,16 @@ describe("fixed-distance vehicle tariffs", () => {
     ).toMatchObject({ status: "manual" });
   });
 
+  it("sends motorcycles to manual pricing when the rates do not list them", () => {
+    expect(
+      calculatePrice(
+        { kind: "ROUTE", vehicleType: "motorcycle" },
+        { ...towRate, motorcycleUsesPassengerRate: false },
+        100_000,
+      ),
+    ).toMatchObject({ status: "manual" });
+  });
+
   it("uses the configured limit for a manipulator and checks a declared overload", () => {
     const rules = {
       distancePricing: "fixed-through-distance",

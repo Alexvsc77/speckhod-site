@@ -1,6 +1,6 @@
 "use client";
 
-import { MapPin, Menu, X } from "lucide-react";
+import { Mail, MapPin, Menu, Phone, X } from "lucide-react";
 import { LazyMotion, MotionConfig, domAnimation } from "motion/react";
 import * as m from "motion/react-m";
 import Link from "next/link";
@@ -16,7 +16,13 @@ const navigation = [
   { href: "/contacts", label: "Контакты" },
 ] as const;
 
-export function SiteHeader() {
+export function SiteHeader({
+  phone,
+  email,
+}: {
+  phone?: string;
+  email?: string;
+}) {
   const [open, setOpen] = useState(false);
   const trigger = useRef<HTMLButtonElement>(null);
 
@@ -30,6 +36,24 @@ export function SiteHeader() {
         }
       }}
     >
+      {(phone || email) && (
+        <div className="header-contact-bar">
+          <div className="wrap header-contacts">
+            {phone && (
+              <a href={`tel:${phone.replace(/[^+\d]/g, "")}`}>
+                <Phone size={15} aria-hidden="true" />
+                <span>{phone}</span>
+              </a>
+            )}
+            {email && (
+              <a href={`mailto:${email}`}>
+                <Mail size={15} aria-hidden="true" />
+                <span>{email}</span>
+              </a>
+            )}
+          </div>
+        </div>
+      )}
       <div className="wrap header-row">
         <Brand />
         <nav className="desktop-nav" aria-label="Основная навигация">

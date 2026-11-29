@@ -130,9 +130,9 @@ export default async function InfoPage({ params }: Props) {
                   </div>
                   <Link
                     className="text-link"
-                    href={`/calculator?category=${category.slug}`}
+                    href={`/order?category=${category.slug}`}
                   >
-                    Рассчитать
+                    Оставить заявку
                   </Link>
                 </article>
               ))

@@ -14,7 +14,10 @@ export default function PublicLayout({
         К содержимому
       </a>
       <PublicEvents />
-      <SiteHeader />
+      <SiteHeader
+        phone={process.env.CONTACT_PHONE}
+        email={process.env.CONTACT_EMAIL}
+      />
       <main id="main-content" tabIndex={-1}>
         <MapPreferences value={mapsCapabilities()}>{children}</MapPreferences>
       </main>
