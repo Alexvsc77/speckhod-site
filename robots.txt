@@ -1,0 +1,9 @@
+User-Agent: *
+Allow: /
+Disallow: /speckhod-site/admin
+Disallow: /speckhod-site/tracking
+Disallow: /speckhod-site/order/success
+Disallow: /speckhod-site/api
+Disallow: /speckhod-site/legal
+
+Sitemap: https://alexvsc77.github.io/speckhod-site/sitemap.xml
