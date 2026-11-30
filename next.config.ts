@@ -1,12 +1,32 @@
 import type { NextConfig } from "next";
 
+const staticPages = process.env.NEXT_PUBLIC_SPECKHOD_STATIC === "true";
+const pagesOrigin = "https://alexvsc77.github.io";
+const publicApiRoutes = [
+  "/api/order-form",
+  "/api/orders",
+  "/api/contact",
+  "/api/partners/apply",
+  "/api/maps/suggest",
+  "/api/maps/route",
+  "/api/tracking/:token",
+];
+const pagesHeaders = [
+  { key: "Access-Control-Allow-Origin", value: pagesOrigin },
+  { key: "Access-Control-Allow-Methods", value: "GET, POST, OPTIONS" },
+  {
+    key: "Access-Control-Allow-Headers",
+    value: "Content-Type, Idempotency-Key",
+  },
+];
+
 const privateHeaders = [
   { key: "Cache-Control", value: "private, no-store, max-age=0" },
   { key: "Referrer-Policy", value: "no-referrer" },
   { key: "X-Robots-Tag", value: "noindex, nofollow" },
 ];
 
-const nextConfig: NextConfig = {
+const serverConfig: NextConfig = {
   output: "standalone",
   poweredByHeader: false,
   devIndicators: false,
@@ -39,8 +59,19 @@ const nextConfig: NextConfig = {
       { source: "/api/tracking/:path*", headers: privateHeaders },
       { source: "/order/success", headers: privateHeaders },
       { source: "/api/orders", headers: privateHeaders },
+      ...publicApiRoutes.map((source) => ({
+        source,
+        headers: pagesHeaders,
+      })),
     ];
   },
 };
 
-export default nextConfig;
+const staticConfig: NextConfig = {
+  output: "export",
+  basePath: process.env.NEXT_PUBLIC_SPECKHOD_BASE_PATH,
+  trailingSlash: true,
+  images: { unoptimized: true },
+};
+
+export default staticPages ? staticConfig : serverConfig;

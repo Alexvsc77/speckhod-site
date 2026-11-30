@@ -2,11 +2,19 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useForm, useWatch, type UseFormRegister } from "react-hook-form";
+import { z } from "zod";
 
+import {
+  isPages,
+  publicApiPath,
+  usePagesFormConfiguration,
+  type PublicConsent,
+} from "@/lib/public-api";
 import { recordProductEvent } from "@/modules/analytics/events";
 import { captureAttribution } from "@/modules/orders/browser-attribution";
+import { formatKopecks } from "@/modules/orders/statuses";
 
 import {
   detailsSchema,
@@ -18,15 +26,23 @@ import type { CalculationOption } from "@/modules/pricing/pricing-service";
 
 import { AddressInput } from "./address-input";
 import { useMapPreferences } from "./map-preferences";
+import { CopyTrackingLink, pagesTrackingPath } from "./tracking-panel";
 
 type Mode = "order" | "quick";
-type ConsentText = { version: string; text: string; isDemo: boolean };
 type Props = {
   options: CalculationOption[];
   mode: Mode;
   preselect?: string;
-  consent?: ConsentText | null;
+  consent?: PublicConsent | null;
 };
+const pagesReceiptSchema = z.object({
+  number: z.string(),
+  category: z.string(),
+  estimatedPriceKopecks: z.string().regex(/^\d+$/).nullable(),
+  trackingPath: z.string().regex(/^\/tracking\/[A-Za-z0-9_-]{43}$/),
+  demo: z.literal(false),
+});
+type PagesReceipt = z.infer<typeof pagesReceiptSchema>;
 type Form = {
   categorySlug: string;
   serviceSlug: string;
@@ -326,9 +342,23 @@ function ParameterFields({
   );
 }
 
-export function OrderFlow({ options, mode, preselect, consent }: Props) {
-  const maps = useMapPreferences();
+export function OrderFlow({
+  options: publishedOptions,
+  mode,
+  preselect,
+  consent: initialConsent,
+}: Props) {
+  const configured = usePagesFormConfiguration();
+  const localMaps = useMapPreferences();
+  const maps = configured?.maps ?? localMaps;
+  const consent = isPages ? configured?.consent : initialConsent;
+  const options = configured
+    ? configured.options.filter(
+        ({ slug }) => mode !== "quick" || slug === "tow-truck",
+      )
+    : publishedOptions;
   const [mapsAllowed, setMapsAllowed] = useState(false);
+  const [pagesReceipt, setPagesReceipt] = useState<PagesReceipt | null>(null);
   const hydrated = useSyncExternalStore(
     noSubscription,
     () => true,
@@ -348,6 +378,15 @@ export function OrderFlow({ options, mode, preselect, consent }: Props) {
     },
   });
   const { register, control, getValues, setValue, trigger, formState } = form;
+  useEffect(() => {
+    if (!isPages || mode === "quick" || formState.isDirty) return;
+    const selected = new URLSearchParams(window.location.search).get(
+      "category",
+    );
+    if (selected && publishedOptions.some(({ slug }) => slug === selected))
+      setValue("categorySlug", selected);
+  }, [formState.isDirty, mode, publishedOptions, setValue]);
+
   const categorySlug = useWatch({ control, name: "categorySlug" });
   const urgent = useWatch({ control, name: "isUrgent" });
   const pickup = useWatch({ control, name: "pickup" }) ?? "";
@@ -399,12 +438,15 @@ export function OrderFlow({ options, mode, preselect, consent }: Props) {
   async function sendOrder(
     input: OrderInput,
     key: string,
-  ): Promise<{ successPath: string } | null> {
+  ): Promise<{ successPath: string } | { receipt: PagesReceipt } | null> {
+    const endpoint = publicApiPath("/api/orders");
+    if (!endpoint) return null;
     setBusy(true);
     setError("");
 
     try {
-      const response = await fetch("/api/orders", {
+      const response = await fetch(endpoint, {
+        credentials: isPages ? "omit" : "same-origin",
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -420,6 +462,7 @@ export function OrderFlow({ options, mode, preselect, consent }: Props) {
         setError([body.message, details].filter(Boolean).join(" "));
         return null;
       }
+      if (isPages) return { receipt: pagesReceiptSchema.parse(body.data) };
       if (typeof body.data?.successPath !== "string")
         throw new Error("Missing order receipt");
       return { successPath: body.data.successPath };
@@ -432,8 +475,10 @@ export function OrderFlow({ options, mode, preselect, consent }: Props) {
   }
 
   async function checkRoute() {
+    const endpoint = publicApiPath("/api/maps/route");
     const input = { pickup: pickup.trim(), destination: destination.trim() };
     if (
+      !endpoint ||
       !mapsAllowed ||
       !maps.route ||
       input.pickup.length < 5 ||
@@ -444,7 +489,7 @@ export function OrderFlow({ options, mode, preselect, consent }: Props) {
     const fallback =
       "Маршрут уточнит диспетчер. Можно продолжить с указанными адресами.";
     try {
-      const response = await fetch("/api/maps/route", {
+      const response = await fetch(endpoint, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         cache: "no-store",
@@ -576,12 +621,14 @@ export function OrderFlow({ options, mode, preselect, consent }: Props) {
           category: values.categorySlug,
         });
     }
-    window.location.assign(receipt.successPath);
+    if ("receipt" in receipt) setPagesReceipt(receipt.receipt);
+    else window.location.assign(receipt.successPath);
   }
 
+  if (pagesReceipt) return <PagesOrderReceipt receipt={pagesReceipt} />;
   if (!options.length)
     return <p className="notice">Сейчас в каталоге нет доступной техники.</p>;
-  if (!consent)
+  if (!isPages && !consent)
     return (
       <p className="notice">
         Приём заявок сейчас недоступен.{" "}
@@ -659,6 +706,14 @@ export function OrderFlow({ options, mode, preselect, consent }: Props) {
         void advanceOrSubmit();
       }}
     >
+      {isPages && !consent && (
+        <p className="notice" role="status">
+          Онлайн-приём пока недоступен.{" "}
+          <Link className="text-link" href="/contacts">
+            Связаться с диспетчером
+          </Link>
+        </p>
+      )}
       {!quick && (
         <ol className="form-progress" aria-label="Шаги оформления">
           {["Техника", "Параметры", "Адрес и время", "Контакты"].map(
@@ -847,26 +902,30 @@ export function OrderFlow({ options, mode, preselect, consent }: Props) {
               Комментарий <span>Если есть</span>
               <textarea rows={3} maxLength={1200} {...register("comment")} />
             </label>
-            {consent.isDemo && (
+            {consent?.isDemo && (
               <p className="notice">
                 Локальная проверка. Используй вымышленные контакты и адреса.
               </p>
             )}
-            <details className="consent-text">
-              <summary>Текст согласия на обработку данных</summary>
-              <p>{consent.text}</p>
-            </details>
-            <div className="checkboxes">
-              <label>
-                <input
-                  type="checkbox"
-                  {...register("consentAccepted", {
-                    required: "Подтверди согласие.",
-                  })}
-                />{" "}
-                Даю согласие на обработку данных
-              </label>
-            </div>
+            {consent && (
+              <>
+                <details className="consent-text">
+                  <summary>Текст согласия на обработку данных</summary>
+                  <p>{consent.text}</p>
+                </details>
+                <div className="checkboxes">
+                  <label>
+                    <input
+                      type="checkbox"
+                      {...register("consentAccepted", {
+                        required: "Подтверди согласие.",
+                      })}
+                    />{" "}
+                    Даю согласие на обработку данных
+                  </label>
+                </div>
+              </>
+            )}
             {formState.errors.consentAccepted && (
               <p className="form-error">
                 {formState.errors.consentAccepted.message}
@@ -892,7 +951,11 @@ export function OrderFlow({ options, mode, preselect, consent }: Props) {
               Назад
             </button>
           )}
-          <button className="button button-primary" type="submit">
+          <button
+            className="button button-primary"
+            type="submit"
+            disabled={!consent && (quick || step === 3)}
+          >
             {busy
               ? "Обрабатываем…"
               : !quick && step < 3
@@ -902,5 +965,30 @@ export function OrderFlow({ options, mode, preselect, consent }: Props) {
         </div>
       </fieldset>
     </form>
+  );
+}
+
+function PagesOrderReceipt({ receipt }: { receipt: PagesReceipt }) {
+  const token = receipt.trackingPath.split("/").at(-1)!;
+  const path = pagesTrackingPath(token);
+  return (
+    <div className="content-flow reading-width" role="status">
+      <h2>Заявка принята</h2>
+      <p>
+        {receipt.category} · {receipt.number}
+      </p>
+      <p>
+        {receipt.estimatedPriceKopecks === null
+          ? "Стоимость уточнит диспетчер."
+          : `Предварительная стоимость ${formatKopecks(receipt.estimatedPriceKopecks)}.`}
+      </p>
+      <p>Сохрани ссылку, чтобы следить за статусом заявки.</p>
+      <div className="form-actions">
+        <a className="button button-primary" href={path}>
+          Отслеживать заявку
+        </a>
+        <CopyTrackingLink path={path} />
+      </div>
+    </div>
   );
 }

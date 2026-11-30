@@ -1,6 +1,12 @@
 "use client";
 
 import { recordProductEvent } from "@/modules/analytics/events";
+import {
+  isPages,
+  publicApiPath,
+  usePagesFormConfiguration,
+  type PublicConsent,
+} from "@/lib/public-api";
 
 import { useState, useSyncExternalStore } from "react";
 import { useForm } from "react-hook-form";
@@ -16,12 +22,14 @@ type Values = {
 
 type Props = {
   kind: "partner" | "contact";
-  consent: { version: string; text: string; isDemo: boolean } | null;
+  consent: PublicConsent | null;
 };
 
 const noSubscription = () => () => {};
 
-export function LeadForm({ kind, consent }: Props) {
+export function LeadForm({ kind, consent: initialConsent }: Props) {
+  const configured = usePagesFormConfiguration();
+  const consent = isPages ? configured?.consent : initialConsent;
   const hydrated = useSyncExternalStore(
     noSubscription,
     () => true,
@@ -51,21 +59,22 @@ export function LeadForm({ kind, consent }: Props) {
         setError("");
         const { name, phone, region, equipment, message, consentAccepted } =
           values;
+        const endpoint = publicApiPath(
+          partner ? "/api/partners/apply" : "/api/contact",
+        );
+        if (!endpoint) return;
         try {
-          const response = await fetch(
-            partner ? "/api/partners/apply" : "/api/contact",
-            {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({
-                name,
-                phone,
-                consentAccepted,
-                consentVersion: consent.version,
-                ...(partner ? { region, equipment } : { message }),
-              }),
-            },
-          );
+          const response = await fetch(endpoint, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              name,
+              phone,
+              consentAccepted,
+              consentVersion: consent.version,
+              ...(partner ? { region, equipment } : { message }),
+            }),
+          });
           const body = await response.json();
           if (response.ok) {
             setSaved(true);

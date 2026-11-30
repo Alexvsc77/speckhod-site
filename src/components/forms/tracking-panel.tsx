@@ -1,15 +1,35 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 
+import { isPages, publicApiPath, publicPath } from "@/lib/public-api";
 import { formatKopecks } from "@/modules/orders/statuses";
 import type { PublicTracking } from "@/modules/orders/tracking";
+
+const tokenPattern = /^[A-Za-z0-9_-]{43}$/;
+
+export function pagesTrackingPath(token: string) {
+  return publicPath(`/tracking/#${token}`);
+}
+
+function subscribeToTrackingLink(update: () => void) {
+  window.addEventListener("hashchange", update);
+  return () => window.removeEventListener("hashchange", update);
+}
 
 export function TrackingSearch() {
   const router = useRouter();
   const [value, setValue] = useState("");
   const [error, setError] = useState("");
+  const token = useSyncExternalStore(
+    subscribeToTrackingLink,
+    () => (isPages ? location.hash.slice(1) : ""),
+    () => "",
+  );
+
+  if (tokenPattern.test(token))
+    return <TrackingPanel key={token} token={token} initial={null} />;
 
   return (
     <form
@@ -19,12 +39,19 @@ export function TrackingSearch() {
         event.preventDefault();
         const input = value.trim();
         try {
-          const path = /^[A-Za-z0-9_-]{43}$/.test(input)
-            ? `/tracking/${input}`
-            : new URL(input, location.origin).pathname;
-          if (!/^\/tracking\/[A-Za-z0-9_-]{43}$/.test(path))
-            throw new Error("Invalid path");
-          router.push(path);
+          const url = new URL(input, location.origin);
+          const pathMatch = url.pathname.match(
+            /\/tracking\/([A-Za-z0-9_-]{43})\/?$/,
+          );
+          const fragment = url.pathname.endsWith("/tracking/")
+            ? url.hash.slice(1)
+            : "";
+          const code = tokenPattern.test(input)
+            ? input
+            : (pathMatch?.[1] ?? fragment);
+          if (!tokenPattern.test(code)) throw new Error("Invalid path");
+          if (isPages) location.hash = code;
+          else router.push(`/tracking/${code}`);
         } catch {
           setError("Введи полную ссылку или код из ссылки отслеживания.");
         }
@@ -63,22 +90,26 @@ export function TrackingPanel({
   initial,
 }: {
   token: string;
-  initial: PublicTracking;
+  initial: PublicTracking | null;
 }) {
   const [tracking, setTracking] = useState(initial);
   const [message, setMessage] = useState("");
+  const endpoint = publicApiPath(`/api/tracking/${token}`);
 
   useEffect(() => {
+    if (!endpoint) return;
     const listener = new AbortController();
-    const timer = window.setInterval(async () => {
-      if (document.hidden) return;
+    async function refresh(url: string) {
       try {
-        const response = await fetch(`/api/tracking/${token}`, {
+        const response = await fetch(url, {
           cache: "no-store",
+          referrerPolicy: "no-referrer",
           signal: listener.signal,
         });
+        if (listener.signal.aborted) return;
         if (response.ok) {
           const body = (await response.json()) as { data: PublicTracking };
+          if (listener.signal.aborted) return;
           setTracking(body.data);
           setMessage("");
         } else if (response.status === 404) {
@@ -91,12 +122,25 @@ export function TrackingPanel({
         if (!listener.signal.aborted)
           setMessage("Статус временно не обновляется.");
       }
+    }
+    const timer = window.setInterval(() => {
+      if (!document.hidden) void refresh(endpoint);
     }, 20_000);
+    if (!initial) void refresh(endpoint);
     return () => {
       listener.abort();
       window.clearInterval(timer);
     };
-  }, [token]);
+  }, [endpoint, initial]);
+
+  if (!tracking)
+    return (
+      <p className="notice" role="status">
+        {endpoint
+          ? message || "Загружаем статус…"
+          : "Отслеживание через сайт пока недоступно."}
+      </p>
+    );
 
   return (
     <div className="service-form">

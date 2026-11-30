@@ -3,6 +3,8 @@
 import { useEffect, useId, useState } from "react";
 import type { UseFormRegisterReturn } from "react-hook-form";
 
+import { publicApiPath } from "@/lib/public-api";
+
 type Props = {
   label: string;
   hint?: string;
@@ -35,7 +37,9 @@ export function AddressInput({
     activeIndex >= 0 && activeIndex < options.length ? activeIndex : -1;
 
   useEffect(() => {
+    const endpoint = publicApiPath("/api/maps/suggest");
     if (
+      !endpoint ||
       !suggestionsEnabled ||
       !focused ||
       query.length < 3 ||
@@ -45,7 +49,7 @@ export function AddressInput({
     const abort = new AbortController();
     const delay = window.setTimeout(async () => {
       try {
-        const response = await fetch("/api/maps/suggest", {
+        const response = await fetch(endpoint, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ q: query }),
