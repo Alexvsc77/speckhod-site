@@ -1,0 +1,280 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#141619" />
+    <meta
+      name="description"
+      content="Эвакуаторы и манипуляторы в Москве и Московской области. Каталог спецтехники и тарифы «СпецХода»."
+    />
+    <link rel="icon" href="./icon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="./styles.css" />
+    <title>СпецХод — эвакуаторы и манипуляторы</title>
+  </head>
+  <body>
+    <a class="skip-link" href="#content">Перейти к содержимому</a>
+    <header class="site-header" id="top">
+      <div class="wrap header-row">
+        <a class="brand" href="./" aria-label="СпецХод, главная">
+          <img src="./icon.svg" width="37" height="37" alt="" />
+          <span>СПЕЦ<strong>ХОД</strong></span>
+        </a>
+        <nav aria-label="Навигация по странице">
+          <a href="#catalog">Услуги</a>
+          <a href="#prices">Цены</a>
+          <a href="#contacts">Контакты</a>
+        </nav>
+        <div class="header-contacts">
+          <a href="tel:+79687421868">+7 968 742-18-68</a>
+          <a href="mailto:hoderyangarik07@gmail.com"
+            >hoderyangarik07@gmail.com</a
+          >
+        </div>
+      </div>
+    </header>
+    <main id="content">
+      <section class="hero" aria-labelledby="hero-title">
+        <picture>
+          <source
+            media="(max-width: 640px)"
+            srcset="./images/hero-tow-mobile-720.webp"
+          />
+          <img
+            src="./images/hero-tow.webp"
+            width="1600"
+            height="900"
+            alt=""
+            fetchpriority="high"
+          />
+        </picture>
+        <div class="wrap hero-content">
+          <p class="region">Москва и Московская область</p>
+          <h1 id="hero-title">
+            Тяжёлые задачи.<br /><span>Простые решения.</span>
+          </h1>
+          <p class="hero-description">
+            Эвакуаторы и манипуляторы для перевозки автомобилей, техники и
+            тяжёлых грузов.
+          </p>
+          <div class="hero-actions">
+            <a class="button primary" href="#catalog">Смотреть услуги</a>
+            <a class="button secondary" href="#prices">Посмотреть цены</a>
+          </div>
+        </div>
+      </section>
+      <section
+        id="catalog"
+        class="section wrap"
+        aria-labelledby="catalog-title"
+      >
+        <h2 id="catalog-title">Какая техника нужна?</h2>
+        <div class="catalog">
+          <a class="service-card" href="#tow-prices">
+            <img
+              src="./images/tow-truck.webp"
+              width="960"
+              height="640"
+              loading="lazy"
+              alt="Эвакуатор с автомобилем на платформе"
+            />
+            <div class="service-copy">
+              <h3>Эвакуаторы</h3>
+              <p>
+                Перевозка легковых машин, внедорожников, микроавтобусов и
+                мотоциклов.
+              </p>
+              <span class="text-link">Тарифы эвакуатора</span>
+            </div>
+          </a>
+          <a class="service-card" href="#manipulator-prices">
+            <img
+              src="./images/manipulator.webp"
+              width="960"
+              height="640"
+              loading="lazy"
+              alt="Оранжевый грузовик с краном-манипулятором"
+            />
+            <div class="service-copy">
+              <h3>Манипуляторы</h3>
+              <p>
+                Перевозка и погрузка бытовок, контейнеров, оборудования и
+                тяжёлых грузов.
+              </p>
+              <span class="text-link">Тарифы манипулятора</span>
+            </div>
+          </a>
+        </div>
+      </section>
+      <section
+        id="prices"
+        class="section concrete"
+        aria-labelledby="prices-title"
+      >
+        <div class="wrap">
+          <h2 id="prices-title">Цены на услуги</h2>
+          <p class="section-note">
+            Тарифы на перевозку указаны для маршрута в пределах указанного
+            расстояния. Для более дальнего маршрута стоимость уточняет
+            диспетчер.
+          </p>
+          <div class="price-grid">
+            <div class="price-card" id="tow-prices">
+              <h3 id="tow-title">Эвакуаторы</h3>
+              <table aria-labelledby="tow-title">
+                <thead>
+                  <tr>
+                    <th scope="col">Транспорт</th>
+                    <th scope="col">Расстояние</th>
+                    <th scope="col">Цена</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td>Легковые автомобили</td>
+                    <td class="distance">до 100 км</td>
+                    <td>4 000 ₽</td>
+                  </tr>
+                  <tr>
+                    <td>Кроссоверы и минивэны</td>
+                    <td class="distance">до 100 км</td>
+                    <td>4 500 ₽</td>
+                  </tr>
+                  <tr>
+                    <td>Джипы или седаны премиум-класса</td>
+                    <td class="distance">до 100 км</td>
+                    <td>5 000 ₽</td>
+                  </tr>
+                  <tr>
+                    <td>Микроавтобусы</td>
+                    <td class="distance">до 100 км</td>
+                    <td>5 000 ₽</td>
+                  </tr>
+                  <tr>
+                    <td>Спорткары</td>
+                    <td class="distance">до 100 км</td>
+                    <td>5 000 ₽</td>
+                  </tr>
+                  <tr>
+                    <td>Соболь или Портер</td>
+                    <td class="distance">до 100 км</td>
+                    <td>5 000 ₽</td>
+                  </tr>
+                  <tr>
+                    <td>Короткая база (Боксёр, Транзит, Спринтер, Газель)</td>
+                    <td class="distance">до 100 км</td>
+                    <td>6 000 ₽</td>
+                  </tr>
+                  <tr>
+                    <td>Средняя база</td>
+                    <td class="distance">до 100 км</td>
+                    <td>7 000 ₽</td>
+                  </tr>
+                  <tr>
+                    <td>Длинная база</td>
+                    <td class="distance">до 100 км</td>
+                    <td>9 000 ₽</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <div class="price-stack">
+              <div class="price-card" id="manipulator-prices">
+                <h3 id="manipulator-title">Манипуляторы</h3>
+                <table aria-labelledby="manipulator-title">
+                  <thead>
+                    <tr>
+                      <th scope="col">Транспорт</th>
+                      <th scope="col">Расстояние</th>
+                      <th scope="col">Цена</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td>Для легкового автомобиля</td>
+                      <td class="distance">до 150 км</td>
+                      <td>12 000 ₽</td>
+                    </tr>
+                    <tr>
+                      <td>Для кроссоверов и джипов</td>
+                      <td class="distance">до 150 км</td>
+                      <td>15 000 ₽</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+              <div class="price-card">
+                <h3 id="extra-title">Дополнительные услуги</h3>
+                <table aria-labelledby="extra-title">
+                  <thead>
+                    <tr>
+                      <th scope="col">Услуга</th>
+                      <th scope="col">Цена</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td>Спецтехника, 1 т</td>
+                      <td>2 500 ₽</td>
+                    </tr>
+                    <tr>
+                      <td>Прикурить</td>
+                      <td>500 ₽</td>
+                    </tr>
+                    <tr>
+                      <td>Дёрнуть</td>
+                      <td>от 4 000 ₽</td>
+                    </tr>
+                    <tr>
+                      <td>1 телега</td>
+                      <td>1 500 ₽</td>
+                    </tr>
+                    <tr>
+                      <td>2 телеги</td>
+                      <td>3 000 ₽</td>
+                    </tr>
+                    <tr>
+                      <td>Час ожидания</td>
+                      <td>1 500 ₽</td>
+                    </tr>
+                    <tr>
+                      <td>Кювет</td>
+                      <td>от 5 000 ₽</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+      <section
+        id="contacts"
+        class="section wrap contacts"
+        aria-labelledby="contacts-title"
+      >
+        <div>
+          <h2 id="contacts-title">Контакты</h2>
+          <p>Москва и Московская область</p>
+        </div>
+        <address>
+          <div>
+            <span>Телефон</span><a href="tel:+79687421868">+7 968 742-18-68</a>
+          </div>
+          <div>
+            <span>Почта</span
+            ><a href="mailto:hoderyangarik07@gmail.com"
+              >hoderyangarik07@gmail.com</a
+            >
+          </div>
+        </address>
+      </section>
+    </main>
+    <footer class="site-footer">
+      <div class="wrap">
+        <span>СпецХод</span>
+        <a href="#top">Вернуться наверх</a>
+      </div>
+    </footer>
+  </body>
+</html>
