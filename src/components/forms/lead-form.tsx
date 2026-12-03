@@ -8,7 +8,7 @@ import {
   type PublicConsent,
 } from "@/lib/public-api";
 
-import { useState, useSyncExternalStore } from "react";
+import { useRef, useState, useSyncExternalStore } from "react";
 import { useForm } from "react-hook-form";
 
 type Values = {
@@ -38,6 +38,7 @@ export function LeadForm({ kind, consent: initialConsent }: Props) {
   const { register, handleSubmit, formState } = useForm<Values>();
   const [error, setError] = useState("");
   const [saved, setSaved] = useState(false);
+  const requestKey = useRef<{ body: string; id: string } | null>(null);
   const partner = kind === "partner";
 
   if (!consent)
@@ -51,44 +52,54 @@ export function LeadForm({ kind, consent: initialConsent }: Props) {
       </p>
     );
 
+  async function submit(values: Values) {
+    if (!consent) return;
+    setError("");
+    const { name, phone, region, equipment, message, consentAccepted } = values;
+    const endpoint = publicApiPath(
+      partner ? "/api/partners/apply" : "/api/contact",
+    );
+    if (!endpoint) return;
+    const body = JSON.stringify({
+      name,
+      phone,
+      consentAccepted,
+      consentVersion: consent.version,
+      ...(partner ? { region, equipment } : { message }),
+    });
+    if (isPages && requestKey.current?.body !== body)
+      requestKey.current = { body, id: crypto.randomUUID() };
+    try {
+      const response = await fetch(endpoint, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          ...(requestKey.current && {
+            "Idempotency-Key": requestKey.current.id,
+          }),
+        },
+        body,
+      });
+      const result = await response.json();
+      if (response.ok) {
+        setSaved(true);
+        if (partner) recordProductEvent("partner_application_submitted");
+      } else
+        setError(
+          [result.message, ...Object.values(result.fieldErrors ?? {})].join(
+            " ",
+          ),
+        );
+    } catch {
+      setError("Не удалось связаться с сервером. Попробуй ещё раз.");
+    }
+  }
+
   return (
     <form
       className="service-form"
       method="post"
-      onSubmit={handleSubmit(async (values) => {
-        setError("");
-        const { name, phone, region, equipment, message, consentAccepted } =
-          values;
-        const endpoint = publicApiPath(
-          partner ? "/api/partners/apply" : "/api/contact",
-        );
-        if (!endpoint) return;
-        try {
-          const response = await fetch(endpoint, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              name,
-              phone,
-              consentAccepted,
-              consentVersion: consent.version,
-              ...(partner ? { region, equipment } : { message }),
-            }),
-          });
-          const body = await response.json();
-          if (response.ok) {
-            setSaved(true);
-            if (partner) recordProductEvent("partner_application_submitted");
-          } else
-            setError(
-              [body.message, ...Object.values(body.fieldErrors ?? {})].join(
-                " ",
-              ),
-            );
-        } catch {
-          setError("Не удалось связаться с сервером. Попробуй ещё раз.");
-        }
-      })}
+      onSubmit={(event) => void handleSubmit(submit)(event)}
     >
       <fieldset disabled={!hydrated || formState.isSubmitting}>
         <div className="field-grid">

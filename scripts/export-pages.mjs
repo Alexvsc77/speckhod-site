@@ -25,6 +25,20 @@ if (existsSync(output))
 // Set this to the production HTTPS origin where /api/order-form is served.
 const configuredApi = process.env.NEXT_PUBLIC_SPECKHOD_API_URL;
 const api = configuredApi ? new URL(configuredApi) : null;
+const configuredFunction = process.env.NEXT_PUBLIC_SPECKHOD_FUNCTION_URL;
+const functionUrl = configuredFunction ? new URL(configuredFunction) : null;
+if (
+  functionUrl &&
+  (functionUrl.protocol !== "https:" ||
+    !/^[a-z]{20}\.supabase\.co$/.test(functionUrl.host) ||
+    functionUrl.pathname !== "/functions/v1/speckhod-requests" ||
+    functionUrl.username ||
+    functionUrl.password ||
+    functionUrl.search ||
+    functionUrl.hash)
+)
+  throw new Error("Set the HTTPS URL of the speckhod-requests Edge Function.");
+
 if (
   api &&
   (api.protocol !== "https:" ||
@@ -186,8 +200,8 @@ ${source.replace(
 export const metadata = { title: "Подтверждение заявки", robots: { index: false, follow: false } };
 export default function SuccessPage() {
   return <section className="section"><div className="wrap">
-    <h1 className="page-title">Подтверждение заявки</h1>
-    <p className="lead">Статус можно узнать по ссылке, которую сайт показал после отправки заявки.</p>
+    <h1 className="page-title">Квитанция недоступна</h1>
+    <p className="lead">Если у тебя есть ссылка на заявку, проверь её статус.</p>
     <Link className="button button-primary" href="/tracking">Проверить статус</Link>
   </div></section>;
 }
@@ -256,6 +270,7 @@ export default function LegacyBookingPage() {
         NEXT_PUBLIC_SPECKHOD_STATIC: "true",
         NEXT_PUBLIC_SPECKHOD_BASE_PATH: basePath,
         NEXT_PUBLIC_SPECKHOD_API_URL: api?.origin || "",
+        NEXT_PUBLIC_SPECKHOD_FUNCTION_URL: functionUrl?.href || "",
         PUBLIC_APP_URL: `${publicOrigin}${basePath}/`,
         CONTACT_PHONE: "+7 (968) 742-18-68",
         CONTACT_EMAIL: "hoderyangarik07@gmail.com",
