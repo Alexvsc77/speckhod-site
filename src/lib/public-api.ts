@@ -28,10 +28,10 @@ type FormConfiguration = {
   maps: { suggest: boolean; route: boolean };
 };
 
-export function usePagesFormConfiguration() {
-  const [configuration, setConfiguration] = useState<FormConfiguration | null>(
-    null,
-  );
+export function usePagesFormConfiguration(enableDemoByDefault = false) {
+  const [configuration, setConfiguration] = useState<
+    FormConfiguration | null | undefined
+  >(isPages && (functionUrl || apiOrigin) ? undefined : null);
 
   useEffect(() => {
     if (!isPages) return;
@@ -41,10 +41,14 @@ export function usePagesFormConfiguration() {
         new URLSearchParams(window.location.search).get("demo") === "1";
       try {
         if (previewRequested) sessionStorage.setItem(previewKey, "1");
-        if (!previewRequested && sessionStorage.getItem(previewKey) !== "1")
+        if (
+          !enableDemoByDefault &&
+          !previewRequested &&
+          sessionStorage.getItem(previewKey) !== "1"
+        )
           return;
       } catch {
-        if (!previewRequested) return;
+        if (!enableDemoByDefault && !previewRequested) return;
       }
     }
 
@@ -53,6 +57,7 @@ export function usePagesFormConfiguration() {
     const controller = new AbortController();
 
     async function load(url: string) {
+      let next: FormConfiguration | null = null;
       try {
         const response = await fetch(url, {
           cache: "no-store",
@@ -61,22 +66,23 @@ export function usePagesFormConfiguration() {
         if (!response.ok) return;
         const { data } = (await response.json()) as { data: FormConfiguration };
         if (
-          !controller.signal.aborted &&
-          data.consent &&
+          data?.consent &&
           (data.consent.isDemo === false || Boolean(functionUrl)) &&
           data.consent.version &&
           data.consent.text &&
           Array.isArray(data.options)
         )
-          setConfiguration(data);
+          next = data;
       } catch {
         // The published catalog remains available during an API outage.
+      } finally {
+        if (!controller.signal.aborted) setConfiguration(next);
       }
     }
 
     void load(endpoint);
     return () => controller.abort();
-  }, []);
+  }, [enableDemoByDefault]);
 
   return configuration;
 }

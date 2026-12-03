@@ -348,7 +348,7 @@ export function OrderFlow({
   preselect,
   consent: initialConsent,
 }: Props) {
-  const configured = usePagesFormConfiguration();
+  const configured = usePagesFormConfiguration(true);
   const localMaps = useMapPreferences();
   const maps = configured?.maps ?? localMaps;
   const consent = isPages ? configured?.consent : initialConsent;
@@ -708,11 +708,16 @@ export function OrderFlow({
     >
       {isPages && !consent && (
         <p className="notice" role="status">
-          Онлайн-приём пока недоступен.{" "}
-          <Link className="text-link" href="/contacts">
-            Связаться с диспетчером
-          </Link>
+          {configured === undefined
+            ? "Подключаем форму заявки…"
+            : "Отправка заявки сейчас недоступна."}
         </p>
+      )}
+      {isPages && consent?.isDemo && (
+        <details className="notice consent-text" open={quick || step >= 2}>
+          <summary>Данные для проверки</summary>
+          <p>{consent.text}</p>
+        </details>
       )}
       {!quick && (
         <ol className="form-progress" aria-label="Шаги оформления">
@@ -902,17 +907,19 @@ export function OrderFlow({
               Комментарий <span>Если есть</span>
               <textarea rows={3} maxLength={1200} {...register("comment")} />
             </label>
-            {consent?.isDemo && (
+            {consent?.isDemo && !isPages && (
               <p className="notice">
                 Локальная проверка. Используй вымышленные контакты и адреса.
               </p>
             )}
             {consent && (
               <>
-                <details className="consent-text">
-                  <summary>Текст согласия на обработку данных</summary>
-                  <p>{consent.text}</p>
-                </details>
+                {(!isPages || !consent.isDemo) && (
+                  <details className="consent-text">
+                    <summary>Текст согласия на обработку данных</summary>
+                    <p>{consent.text}</p>
+                  </details>
+                )}
                 <div className="checkboxes">
                   <label>
                     <input
