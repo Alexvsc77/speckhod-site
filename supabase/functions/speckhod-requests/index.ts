@@ -12,11 +12,11 @@ declare const Deno: {
 };
 
 const pagesOrigin = "https://alexvsc77.github.io";
-const previewVersion = "preview-2026-12-03";
+const legacyConsentVersion = "preview-2026-12-03";
 const consent = {
-  version: previewVersion,
-  isDemo: true,
-  text: "Используй вымышленные контакты и адреса. Данные заявки сохраняются в Supabase и передаются в книгу Excel владельца проекта.",
+  version: "request-2026-12-03",
+  isDemo: false,
+  text: "Я соглашаюсь на обработку данных, указанных в форме, для рассмотрения моей заявки и связи со мной. Отозвать согласие можно по почте, указанной в разделе «Контакты».",
 };
 const options = catalog.map(
   ({ slug, title, pricingModel, services, rules }) => ({
@@ -147,8 +147,11 @@ type Submission = {
 };
 
 function checkConsentVersion(version: string) {
-  if (version !== previewVersion)
-    fail(409, "Обнови страницу, чтобы открыть действующие условия проверки.");
+  if (version !== consent.version)
+    fail(
+      409,
+      "Обнови страницу, чтобы прочитать актуальные условия обработки данных.",
+    );
 }
 
 function validateLead(path: string, raw: unknown): Submission {
@@ -215,8 +218,9 @@ function validateOrder(raw: unknown): Submission {
   };
 }
 
-function displayNumber(id: number) {
-  return `TEST-${String(id).padStart(6, "0")}`;
+function displayNumber(id: number, version: string | null | undefined) {
+  const prefix = version === legacyConsentVersion ? "TEST" : "SH";
+  return `${prefix}-${String(id).padStart(6, "0")}`;
 }
 
 async function submit(path: string, request: Request) {
@@ -245,24 +249,25 @@ async function submit(path: string, request: Request) {
   if (saved.state === "conflict")
     fail(409, "Данные этой отправки изменились. Обнови форму.");
   if (saved.state === "limited")
-    fail(429, "Лимит проверок исчерпан. Попробуй позже.");
+    fail(429, "Отправлено слишком много заявок. Попробуй позже.");
   if (!saved.id) throw new Error("Missing saved request ID");
+  const number = displayNumber(saved.id, consent.version);
   const receipt = token
     ? {
-        number: displayNumber(saved.id),
+        number,
         category: data.category,
         estimatedPriceKopecks: null,
         trackingPath: `/tracking/${token}`,
         demo: false,
       }
-    : { accepted: true, number: displayNumber(saved.id) };
+    : { accepted: true, number };
   return json({ data: receipt }, saved.state === "created" ? 201 : 200, true);
 }
 
 async function track(token: string) {
   if (!tokenPattern.test(token)) fail(404, "Заявка не найдена.");
   const query = new URLSearchParams({
-    select: "id,category,created_at",
+    select: "id,category,created_at,consent_version:payload->>consentVersion",
     tracking_hash: `eq.${await hash(token)}`,
     limit: "1",
   });
@@ -271,14 +276,15 @@ async function track(token: string) {
       id: number;
       category: string;
       created_at: string;
+      consent_version: string | null;
     }[]
   >(`speckhod_requests?${query}`);
   if (!row) fail(404, "Заявка не найдена.");
-  const status = "Проверочная заявка сохранена";
+  const status = "Заявка получена";
   return json(
     {
       data: {
-        number: displayNumber(row.id),
+        number: displayNumber(row.id, row.consent_version),
         category: row.category,
         status,
         agreedPriceKopecks: null,
@@ -310,8 +316,19 @@ async function excel(url: URL, request: Request) {
     order: "id.asc",
     limit: String(excelPageSize + 1),
   });
-  const result = await database<{ id: number }[]>(`speckhod_requests?${query}`);
-  const rows = result.slice(0, excelPageSize);
+  const result = await database<
+    {
+      id: number;
+      created_at: string;
+      kind: Submission["kind"];
+      category: string;
+      payload: Record<string, unknown> & { consentVersion?: string };
+    }[]
+  >(`speckhod_requests?${query}`);
+  const rows = result.slice(0, excelPageSize).map((row) => ({
+    ...row,
+    number: displayNumber(row.id, row.payload.consentVersion),
+  }));
   const next = result.length > excelPageSize ? rows.at(-1)?.id : null;
   return json({ data: { rows, next } });
 }

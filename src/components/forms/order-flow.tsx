@@ -348,7 +348,7 @@ export function OrderFlow({
   preselect,
   consent: initialConsent,
 }: Props) {
-  const configured = usePagesFormConfiguration(true);
+  const configured = usePagesFormConfiguration();
   const localMaps = useMapPreferences();
   const maps = configured?.maps ?? localMaps;
   const consent = isPages ? configured?.consent : initialConsent;
@@ -713,7 +713,6 @@ export function OrderFlow({
             : "Отправка заявки сейчас недоступна."}
         </p>
       )}
-      {isPages && consent?.isDemo && <p className="notice">{consent.text}</p>}
       {!quick && (
         <ol className="form-progress" aria-label="Шаги оформления">
           {["Техника", "Параметры", "Адрес и время", "Контакты"].map(
@@ -909,12 +908,10 @@ export function OrderFlow({
             )}
             {consent && (
               <>
-                {(!isPages || !consent.isDemo) && (
-                  <details className="consent-text">
-                    <summary>Текст согласия на обработку данных</summary>
-                    <p>{consent.text}</p>
-                  </details>
-                )}
+                <details className="consent-text">
+                  <summary>Текст согласия на обработку данных</summary>
+                  <p>{consent.text}</p>
+                </details>
                 <div className="checkboxes">
                   <label>
                     <input

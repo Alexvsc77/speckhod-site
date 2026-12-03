@@ -28,30 +28,13 @@ type FormConfiguration = {
   maps: { suggest: boolean; route: boolean };
 };
 
-export function usePagesFormConfiguration(enableDemoByDefault = false) {
+export function usePagesFormConfiguration() {
   const [configuration, setConfiguration] = useState<
     FormConfiguration | null | undefined
   >(isPages && (functionUrl || apiOrigin) ? undefined : null);
 
   useEffect(() => {
     if (!isPages) return;
-    if (functionUrl) {
-      const previewKey = "speckhod-demo-forms";
-      const previewRequested =
-        new URLSearchParams(window.location.search).get("demo") === "1";
-      try {
-        if (previewRequested) sessionStorage.setItem(previewKey, "1");
-        if (
-          !enableDemoByDefault &&
-          !previewRequested &&
-          sessionStorage.getItem(previewKey) !== "1"
-        )
-          return;
-      } catch {
-        if (!enableDemoByDefault && !previewRequested) return;
-      }
-    }
-
     const endpoint = publicApiPath("/api/order-form");
     if (!endpoint) return;
     const controller = new AbortController();
@@ -67,7 +50,7 @@ export function usePagesFormConfiguration(enableDemoByDefault = false) {
         const { data } = (await response.json()) as { data: FormConfiguration };
         if (
           data?.consent &&
-          (data.consent.isDemo === false || Boolean(functionUrl)) &&
+          data.consent.isDemo === false &&
           data.consent.version &&
           data.consent.text &&
           Array.isArray(data.options)
@@ -82,7 +65,7 @@ export function usePagesFormConfiguration(enableDemoByDefault = false) {
 
     void load(endpoint);
     return () => controller.abort();
-  }, [enableDemoByDefault]);
+  }, []);
 
   return configuration;
 }
