@@ -1,4 +1,4 @@
 :HL["/speckhod-site/_next/static/css/a837ea2f8d3b0bcc.css","style"]
 2:[["children",{"s":"__PAGE__","h":160}]]
 1:[["children",{"s":"_not-found","h":96,"c":"$Q2"}]]
-0:{"b":"d6Z4oB1BPoQoW16oOD4Pf","t":{"t":{"s":"","h":80,"c":"$Q1"}}}
+0:{"b":"kAKrJcuXUq-M7Bppo_ATu","t":{"t":{"s":"","h":80,"c":"$Q1"}}}
