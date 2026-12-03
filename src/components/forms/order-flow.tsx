@@ -713,12 +713,7 @@ export function OrderFlow({
             : "Отправка заявки сейчас недоступна."}
         </p>
       )}
-      {isPages && consent?.isDemo && (
-        <details className="notice consent-text" open={quick || step >= 2}>
-          <summary>Данные для проверки</summary>
-          <p>{consent.text}</p>
-        </details>
-      )}
+      {isPages && consent?.isDemo && <p className="notice">{consent.text}</p>}
       {!quick && (
         <ol className="form-progress" aria-label="Шаги оформления">
           {["Техника", "Параметры", "Адрес и время", "Контакты"].map(

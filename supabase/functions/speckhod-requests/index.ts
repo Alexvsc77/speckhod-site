@@ -13,21 +13,10 @@ declare const Deno: {
 
 const pagesOrigin = "https://alexvsc77.github.io";
 const previewVersion = "preview-2026-12-03";
-const fixture = {
-  name: "Тестовый клиент",
-  phone: "+12025550134",
-  pickup: "Тестовая улица, 1",
-  destination: "Тестовый проезд, 2",
-  text: "Тестовая заявка",
-};
 const consent = {
   version: previewVersion,
   isDemo: true,
-  text:
-    `Данные для проверки: имя «${fixture.name}», телефон ${fixture.phone}, ` +
-    `адрес подачи «${fixture.pickup}», адрес назначения «${fixture.destination}». ` +
-    `Для описания, обращения или названия техники введи «${fixture.text}». ` +
-    "Проверочная запись попадёт в Excel. Вызов техники не оформляется.",
+  text: "Используй вымышленные контакты и адреса. Данные заявки сохраняются в Supabase и передаются в книгу Excel владельца проекта.",
 };
 const options = catalog.map(
   ({ slug, title, pricingModel, services, rules }) => ({
@@ -41,18 +30,6 @@ const options = catalog.map(
 const uuidPattern =
   /^[\da-f]{8}-[\da-f]{4}-4[\da-f]{3}-[89ab][\da-f]{3}-[\da-f]{12}$/i;
 const tokenPattern = /^[A-Za-z0-9_-]{43}$/;
-const regions = new Set(["Москва", "Московская область"]);
-const freeDetailFields = new Set([
-  "vehicleMake",
-  "vehicleModel",
-  "cargo",
-  "material",
-  "work",
-  "access",
-  "ground",
-  "machine",
-  "equipment",
-]);
 const maximumBodyBytes = 8 * 1024;
 const excelPageSize = 250;
 const encoder = new TextEncoder();
@@ -169,35 +146,22 @@ type Submission = {
   payload: Record<string, unknown>;
 };
 
-function validateFixture(value: {
-  name: string;
-  phone: string;
-  consentVersion: string;
-}) {
-  if (value.consentVersion !== previewVersion)
+function checkConsentVersion(version: string) {
+  if (version !== previewVersion)
     fail(409, "Обнови страницу, чтобы открыть действующие условия проверки.");
-  if (value.name !== fixture.name || value.phone !== fixture.phone)
-    fail(422, "Для проверки используй имя и телефон из текста согласия.");
 }
 
 function validateLead(path: string, raw: unknown): Submission {
   if (path === "/api/contact") {
     const { data } = contactInputSchema.safeParse(raw);
     if (!data) fail(422, "Проверь имя, телефон, обращение и согласие.");
-    validateFixture(data);
-    if (data.message !== fixture.text)
-      fail(422, `Для обращения введи «${fixture.text}».`);
+    checkConsentVersion(data.consentVersion);
     return { kind: "contact", category: "Обращение", payload: data };
   }
 
   const { data } = partnerInputSchema.safeParse(raw);
   if (!data) fail(422, "Проверь имя, телефон, регион, технику и согласие.");
-  validateFixture(data);
-  if (!regions.has(data.region) || data.equipment !== fixture.text)
-    fail(
-      422,
-      `Для проверки укажи регион «Москва» и технику «${fixture.text}».`,
-    );
+  checkConsentVersion(data.consentVersion);
   return { kind: "partner", category: "Партнёрская анкета", payload: data };
 }
 
@@ -206,7 +170,7 @@ function validateOrder(raw: unknown): Submission {
   if (!parsed.success)
     fail(422, parsed.error.issues.map((issue) => issue.message).join(" "));
   const data = parsed.data;
-  validateFixture(data);
+  checkConsentVersion(data.consentVersion);
   const category = options.find(({ slug }) => slug === data.categorySlug);
   if (
     !category ||
@@ -215,18 +179,6 @@ function validateOrder(raw: unknown): Submission {
       !category.services.some(({ slug }) => slug === data.serviceSlug))
   )
     fail(422, "Выбери технику и услугу из каталога.");
-
-  if (
-    !regions.has(data.region) ||
-    data.pickup !== fixture.pickup ||
-    (data.destination && data.destination !== fixture.destination) ||
-    (data.comment && data.comment !== fixture.text) ||
-    Object.entries(data.details).some(
-      ([key, value]) =>
-        freeDetailFields.has(key) && value && value !== fixture.text,
-    )
-  )
-    fail(422, "Подставь вымышленные адреса и описания из текста согласия.");
 
   const {
     name,
